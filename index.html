@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pomodoro Timer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --card: #fff;
+      --border: #ece8e0;
+      --ink: #1c1814;
+      --muted: #9a9080;
+      --work: #d64f2a;
+      --short: #2a8a6a;
+      --long: #2a5a9a;
+      --accent: #d64f2a;
+      --ring-bg: #ece8e0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      margin-bottom: 0.3rem;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    /* Mode tabs */
+    .mode-tabs {
+      display: flex;
+      gap: 0.5rem;
+      background: var(--border);
+      border-radius: 100px;
+      padding: 0.3rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .mode-tab {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 0.5rem 1.25rem;
+      border-radius: 100px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.25s;
+      letter-spacing: 0.04em;
+    }
+
+    .mode-tab.active {
+      background: var(--card);
+      color: var(--accent);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    /* Ring */
+    .ring-wrap {
+      position: relative;
+      width: 260px; height: 260px;
+      margin-bottom: 2rem;
+    }
+
+    .ring-svg {
+      width: 100%; height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: var(--ring-bg);
+      stroke-width: 10;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--work);
+      stroke-width: 10;
+      stroke-linecap: round;
+      stroke-dasharray: 754;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 1s linear, stroke 0.4s;
+    }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-display {
+      font-family: 'Playfair Display', serif;
+      font-size: 4rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .timer-mode-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-top: 0.5rem;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .btn-main {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      box-shadow: 0 6px 20px rgba(214,79,42,0.35);
+    }
+
+    .btn-main:hover { transform: scale(1.07); box-shadow: 0 8px 28px rgba(214,79,42,0.45); }
+    .btn-main:active { transform: scale(0.96); }
+
+    .btn-sec {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .btn-sec:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Sessions */
+    .sessions {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .session-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+
+    .session-dot.done { background: var(--accent); }
+
+    /* Settings */
+    .settings {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      width: 300px;
+    }
+
+    .settings-title {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.85rem;
+    }
+
+    .setting-row:last-child { margin-bottom: 0; }
+
+    .setting-label { font-size: 0.88rem; color: var(--ink); }
+
+    .setting-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .setting-ctrl button {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.2s;
+    }
+
+    .setting-ctrl button:hover { border-color: var(--accent); color: var(--accent); }
+
+    .setting-val {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--accent);
+      min-width: 30px;
+      text-align: center;
+    }
+
+    /* Notification */
+    .notif {
+      position: fixed;
+      top: 1.5rem; left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      background: var(--ink);
+      color: #fff;
+      padding: 0.75rem 1.5rem;
+      border-radius: 100px;
+      font-size: 0.85rem;
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .notif.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<div class="notif" id="notif">🍅 Time's up!</div>
+
+<h1>Pomodoro Timer</h1>
+<p class="subtitle">Focus · Rest · Repeat</p>
+
+<div class="mode-tabs">
+  <button class="mode-tab active" data-mode="work">Focus</button>
+  <button class="mode-tab" data-mode="short">Short Break</button>
+  <button class="mode-tab" data-mode="long">Long Break</button>
+</div>
+
+<div class="ring-wrap">
+  <svg class="ring-svg" viewBox="0 0 260 260">
+    <circle class="ring-track" cx="130" cy="130" r="120"/>
+    <circle class="ring-progress" id="ring" cx="130" cy="130" r="120"/>
+  </svg>
+  <div class="ring-center">
+    <div class="timer-display" id="timer-display">25:00</div>
+    <div class="timer-mode-label" id="mode-label">Focus Session</div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn-sec" id="reset-btn" title="Reset">↺</button>
+  <button class="btn-main" id="start-btn">▶</button>
+  <button class="btn-sec" id="skip-btn" title="Skip">⏭</button>
+</div>
+
+<div class="sessions" id="sessions"></div>
+
+<div class="settings">
+  <div class="settings-title">⚙ Duration Settings (minutes)</div>
+  <div class="setting-row">
+    <span class="setting-label">Focus</span>
+    <div class="setting-ctrl">
+      <button onclick="adjust('work',-1)">−</button>
+      <span class="setting-val" id="work-val">25</span>
+      <button onclick="adjust('work',1)">+</button>
+    </div>
+  </div>
+  <div class="setting-row">
+    <span class="setting-label">Short Break</span>
+    <div class="setting-ctrl">
+      <button onclick="adjust('short',-1)">−</button>
+      <span class="setting-val" id="short-val">5</span>
+      <button onclick="adjust('short',1)">+</button>
+    </div>
+  </div>
+  <div class="setting-row">
+    <span class="setting-label">Long Break</span>
+    <div class="setting-ctrl">
+      <button onclick="adjust('long',-1)">−</button>
+      <span class="setting-val" id="long-val">15</span>
+      <button onclick="adjust('long',1)">+</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const COLORS = { work:'#d64f2a', short:'#2a8a6a', long:'#2a5a9a' };
+  const LABELS = { work:'Focus Session', short:'Short Break', long:'Long Break' };
+  const CIRCUMFERENCE = 2 * Math.PI * 120; // ~754
+
+  let durations = { work: 25, short: 5, long: 15 };
+  let mode = 'work';
+  let timeLeft = durations.work * 60;
+  let totalTime = timeLeft;
+  let running = false;
+  let interval = null;
+  let sessionsCompleted = 0;
+  const MAX_SESSIONS = 4;
+
+  const ring = document.getElementById('ring');
+  const timerDisplay = document.getElementById('timer-display');
+  const modeLabel = document.getElementById('mode-label');
+  const startBtn = document.getElementById('start-btn');
+
+  function formatTime(s) {
+    const m = Math.floor(s/60).toString().padStart(2,'0');
+    const sec = (s%60).toString().padStart(2,'0');
+    return `${m}:${sec}`;
+  }
+
+  function updateRing() {
+    const pct = timeLeft / totalTime;
+    ring.style.strokeDasharray = CIRCUMFERENCE;
+    ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+    ring.style.stroke = COLORS[mode];
+  }
+
+  function updateDisplay() {
+    timerDisplay.textContent = formatTime(timeLeft);
+    updateRing();
+    document.title = `${formatTime(timeLeft)} — Pomodoro`;
+  }
+
+  function renderSessions() {
+    const s = document.getElementById('sessions');
+    s.innerHTML = '';
+    for (let i = 0; i < MAX_SESSIONS; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'session-dot' + (i < sessionsCompleted ? ' done' : '');
+      s.appendChild(dot);
+    }
+  }
+
+  function setMode(m) {
+    mode = m;
+    timeLeft = durations[m] * 60;
+    totalTime = timeLeft;
+    running = false;
+    clearInterval(interval);
+    startBtn.textContent = '▶';
+    modeLabel.textContent = LABELS[m];
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === m));
+    updateDisplay();
+  }
+
+  function start() {
+    if (running) {
+      running = false;
+      clearInterval(interval);
+      startBtn.textContent = '▶';
+    } else {
+      running = true;
+      startBtn.textContent = '⏸';
+      interval = setInterval(() => {
+        if (timeLeft <= 0) {
+          clearInterval(interval);
+          running = false;
+          startBtn.textContent = '▶';
+          onComplete();
+          return;
+        }
+        timeLeft--;
+        updateDisplay();
+      }, 1000);
+    }
+  }
+
+  function onComplete() {
+    showNotif(mode === 'work' ? '🍅 Focus session done! Take a break.' : '⚡ Break over! Time to focus.');
+    if (mode === 'work') {
+      sessionsCompleted = Math.min(sessionsCompleted + 1, MAX_SESSIONS);
+      if (sessionsCompleted >= MAX_SESSIONS) { sessionsCompleted = 0; setMode('long'); }
+      else setMode('short');
+    } else {
+      setMode('work');
+    }
+    renderSessions();
+  }
+
+  function showNotif(msg) {
+    const n = document.getElementById('notif');
+    n.textContent = msg;
+    n.classList.add('show');
+    setTimeout(() => n.classList.remove('show'), 3500);
+    try { new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAA').play(); } catch(e){}
+  }
+
+  function adjust(type, delta) {
+    durations[type] = Math.max(1, Math.min(60, durations[type] + delta));
+    document.getElementById(type+'-val').textContent = durations[type];
+    if (type === mode) { timeLeft = durations[type]*60; totalTime = timeLeft; updateDisplay(); }
+  }
+
+  document.getElementById('start-btn').onclick = start;
+  document.getElementById('reset-btn').onclick = () => setMode(mode);
+  document.getElementById('skip-btn').onclick = onComplete;
+  document.querySelectorAll('.mode-tab').forEach(t => {
+    t.onclick = () => setMode(t.dataset.mode);
+  });
+
+  renderSessions();
+  updateDisplay();
+</script>
+</body>
+</html>
